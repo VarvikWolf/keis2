@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes">
+    <title>RetailX · Презентация + таймер</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            background: #1a1e2b;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .presentation-container {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            background: #0b0e17;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            overflow: hidden;
+        }
+
+        .slides-wrapper {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.3s ease-out;
+            will-change: transform;
+            touch-action: pan-y pinch-zoom;
+        }
+
+        .slide {
+            flex: 0 0 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #1a1f30;
+            color: white;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+            background: #0f1422;
+        }
+
+        .slide img[src=""] {
+            display: none;
+        }
+
+        .slide:not(:has(img[src]))::before {
+            color: #a0b0d0;
+            font-size: clamp(1.5rem, 5vw, 2.8rem);
+            text-align: center;
+            padding: 20px;
+            background: #262e45;
+            border-radius: 60px;
+            box-shadow: 0 10px 25px black;
+            max-width: 80%;
+            pointer-events: none;
+        }
+
+        .timer-slide {
+            background: rgba(0, 46, 90, 1);
+            flex-direction: column;
+            gap: 1.5rem;
+            cursor: pointer;
+            transition: background-color 0.5s ease;
+            position: relative;
+        }
+
+        .timer-slide.timer-expired {
+            background: #4a2a2a;
+            background: linear-gradient(145deg, #4d2e2e 0%, #3a2121 100%);
+        }
+
+        .timer-title {
+            font-size: clamp(1.8rem, 4vw, 2.8rem);
+            font-weight: 500;
+            color: #ffd966;
+            border-left: 6px solid #ffaa33;
+            padding-left: 0.5em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 0.2rem;
+        }
+
+        .timer-display {
+            font-family: 'Courier New', monospace;
+            font-size: clamp(3rem, 10vw, 7rem);
+            font-weight: 700;
+            color: #ffd966;
+            /* text-shadow: 0 0 20px rgba(255, 170, 51, 0.5); */
+            background: rgba(0, 0, 0, 0.25);
+            padding: 0.2em 0.8em;
+            border-radius: 30px;
+            backdrop-filter: blur(4px);
+            border: 2px solid #ffaa3340;
+            line-height: 1.2;
+            letter-spacing: 3px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.5);
+        }
+
+        .timer-status {
+            font-size: clamp(1.5rem, 4vw, 2.2rem);
+            color: #ff8a8a;
+            font-weight: 600;
+            text-transform: uppercase;
+            background: rgba(0,0,0,0.4);
+            padding: 0.4em 1.2em;
+            border-radius: 40px;
+            border: 2px solid #ff8a8a;
+            box-shadow: 0 0 25px rgba(255, 138, 138, 0.4);
+            opacity: 0;
+            transition: opacity 0.3s;
+            margin-top: 0.8rem;
+        }
+
+        .timer-slide.timer-expired .timer-status {
+            opacity: 1;
+        }
+
+        .qr-container {
+            display: flex;
+            justify-content: space-between;
+            width: 80%;
+            max-width: 760px;
+            margin: 0rem auto 0;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+            padding: 5 10rem;
+        }
+
+        .qr-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.2rem;
+        }
+
+        .qr-placeholder {
+            width: 300px;
+            height: 300px;
+            background: #ffffff;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6);
+            border: 4px solid #ffd966;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .qr-placeholder.has-qr::before {
+            display: none;
+        }
+
+        .qr-placeholder::before {
+            content: "QR";
+            font-size: 3rem;
+            font-weight: bold;
+            color: rgba(0, 46, 90, 1);
+            opacity: 0.7;
+        }
+
+        .qr-image {
+            width: 110%;
+            height: 110%;
+            object-fit: cover;
+            display: block;
+            background: #ffffff;
+            padding: 0px;
+        }
+
+        @media (max-width: 600px) {
+            .qr-placeholder {
+                width: 160px;
+                height: 160px;
+            }
+            .qr-container {
+                gap: 2rem;
+            }
+        }
+
+        .qr-label {
+            color: #ffffff;
+            font-size: 1.2rem;
+            font-weight: 400;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            background: rgba(0,0,0,0.3);
+            padding: 0.3rem 1.2rem;
+            border-radius: 30px;
+            border: 1px solid #ffd96660;
+        }
+
+        .reset-hint {
+            position: absolute;
+            bottom: 20px;
+            right: 25px;
+            color: #8895b0;
+            font-size: 0.9rem;
+            background: rgba(0,0,0,0.25);
+            padding: 6px 14px;
+            border-radius: 30px;
+            backdrop-filter: blur(4px);
+            border: 1px solid #ffffff20;
+        }
+
+        .nav-controls, .page-indicator {
+            display: none;
+        }
+
+        @media (max-width: 600px) {
+            .qr-placeholder {
+                width: 90px;
+                height: 90px;
+            }
+            .qr-container {
+                gap: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="presentation-container">
+        <div class="slides-wrapper" id="slidesWrapper">
+            <!-- Слайд 1 -->
+            <div class="slide" data-index="1">
+                <img src="slide-0.jpg" alt="Слайд 1">
+            </div>
+            <!-- Слайд 2 -->
+            <div class="slide" data-index="2">
+                <img src="slide-1.jpg" alt="Слайд 2">
+            </div>
+            <!-- Слайд 3 -->
+            <div class="slide" data-index="3">
+                <img src="slide-2.jpg" alt="Слайд 3">
+            </div>
+            <!-- Слайд 4 -->
+            <div class="slide" data-index="4">
+                <img src="slide-3.jpg" alt="Слайд 4">
+            </div>
+            <!-- Слайд 5 -->
+            <!-- <div class="slide" data-index="5">
+                <img src="slide-4.jpg" alt="Слайд 5">
+            </div> -->
+            <!-- Слайд 6 -->
+            <div class="slide" data-index="6">
+                <img src="slide-5.jpg" alt="Слайд 6">
+            </div>
+            <!-- Слайд 7 -->
+            <div class="slide" data-index="7">
+                <img src="slide-6.jpg" alt="Слайд 7">
+            </div>
+            <!-- Слайд 8 -->
+            <div class="slide" data-index="8">
+                <img src="slide-7.jpg" alt="Слайд 8">
+            </div>
+            <!-- Слайд 9 -->
+            <div class="slide" data-index="9">
+                <img src="slide-8.jpg" alt="Слайд 9">
+            </div>
+            <!-- Слайд 10 -->
+            <div class="slide" data-index="10">
+                <img src="slide-9.jpg" alt="Слайд 10">
+            </div>
+            <!-- Слайд 11 -->
+            <div class="slide" data-index="11">
+                <img src="slide-10.jpg" alt="Слайд 11">
+            </div>
+            <!-- Слайд 12 -->
+            <div class="slide" data-index="12">
+                <img src="slide-11.jpg" alt="Слайд 12">
+            </div>
+            <!-- Слайд 13 -->
+            <div class="slide" data-index="13">
+                <img src="slide-13.jpg" alt="Слайд 13">
+            </div>
+            <!-- Слайд 14 -->
+            <div class="slide" data-index="14">
+                <img src="slide-12.jpg" alt="Слайд 14">
+            </div>
+            <!-- Слайд 15 -->
+            <div class="slide" data-index="15">
+                <img src="slide-14.jpg" alt="Слайд 15">
+            </div>
+            <!-- Слайд 16 -->
+            <div class="slide" data-index="16">
+                <img src="slide-15.jpg" alt="Слайд 16">
+            </div>
+            <!-- Слайд 17 -->
+            <div class="slide" data-index="17">
+                <img src="slide-0.jpg" alt="Слайд 17">
+            </div>
+            <!-- Слайд 18 -->
+            <div class="slide" data-index="18">
+                <img src="slide-16.jpg" alt="Слайд 18">
+            </div>
+            <!-- Слайд 19 -->
+            <div class="slide" data-index="19">
+                <img src="slide-17.jpg" alt="Слайд 19">
+            </div>
+            <!-- Слайд 20 -->
+            <div class="slide" data-index="20">
+                <img src="slide-18.jpg" alt="Слайд 20">
+            </div>
+
+            <!-- Слайд с таймером (21) -->
+            <div class="slide timer-slide" id="timerSlide" data-index="21">
+                <div class="timer-display" id="timerDisplay">01:30:00</div>
+                <div class="timer-status">⏰ ВРЕМЯ ВЫШЛО ⏰</div>
+                
+                <div class="qr-container">
+                    <div class="qr-item">
+                        <div class="qr-placeholder" id="qr1">
+                            <!-- Сюда будет вставлена картинка -->
+                        </div>
+                        <div class="qr-label">Материалы кейса</div>
+                    </div>
+                    <div class="qr-item">
+                        <div class="qr-placeholder" id="qr2">
+                            <!-- Сюда будет вставлена картинка -->
+                        </div>
+                        <div class="qr-label">Презентации</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Слайд 22 -->
+            <div class="slide" data-index="22">
+                <img src="slide-19.jpg" alt="Слайд 22">
+            </div>
+        </div>
+
+        <div class="page-indicator" id="pageIndicator" style="display: none;">22 / 22</div>
+        <div class="nav-controls" style="display: none;">
+            <button class="nav-btn" id="prevBtn">←</button>
+            <button class="nav-btn" id="nextBtn">→</button>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const slidesWrapper = document.getElementById('slidesWrapper');
+            const timerSlide = document.getElementById('timerSlide');
+            const timerDisplay = document.getElementById('timerDisplay');
+            
+            // Конфигурация таймера: 1.5 часа = 5400 секунд
+            const TOTAL_SECONDS = 90 * 60;
+            let timeLeft = TOTAL_SECONDS;
+            let timerInterval = null;
+            let isTimerRunning = false;
+            let isExpired = false;
+
+            function formatTime(seconds) {
+                const hours = Math.floor(seconds / 3600);
+                const minutes = Math.floor((seconds % 3600) / 60);
+                const secs = seconds % 60;
+                return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }
+
+            function updateTimerDisplay() {
+                timerDisplay.textContent = formatTime(timeLeft);
+            }
+
+            function expireTimer() {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+                isTimerRunning = false;
+                isExpired = true;
+                timerSlide.classList.add('timer-expired');
+                timerDisplay.textContent = "00:00:00";
+            }
+
+            function resetTimer() {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+                isTimerRunning = false;
+                isExpired = false;
+                timeLeft = TOTAL_SECONDS;
+                timerSlide.classList.remove('timer-expired');
+                updateTimerDisplay();
+            }
+
+            function startTimer() {
+                if (isTimerRunning || isExpired) return;
+                
+                isTimerRunning = true;
+                timerInterval = setInterval(() => {
+                    if (timeLeft <= 0) {
+                        expireTimer();
+                    } else {
+                        timeLeft--;
+                        updateTimerDisplay();
+                    }
+                }, 1000);
+            }
+
+            // Обработчик клика на слайде с таймером
+            timerSlide.addEventListener('click', () => {
+                if (isExpired) {
+                    resetTimer();
+                } else if (!isTimerRunning) {
+                    startTimer();
+                }
+            });
+
+            // Сброс по нажатию R или К
+            window.addEventListener('keydown', (e) => {
+                // Запуск по пробелу
+                if (e.code === 'Space') {
+                    e.preventDefault();
+                    if (isExpired) {
+                        resetTimer();
+                    } else if (!isTimerRunning) {
+                        startTimer();
+                    }
+                }
+                
+                // Сброс по R или К
+                if (e.key.toLowerCase() === 'r' || e.key.toLowerCase() === 'к') {
+                    e.preventDefault();
+                    resetTimer();
+                }
+            });
+
+            // Инициализация
+            updateTimerDisplay();
+
+            // Навигация
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const indicator = document.getElementById('pageIndicator');
+
+            const totalSlides = document.querySelectorAll('.slide').length;
+            let currentIndex = 0;
+
+            function updateSlide() {
+                slidesWrapper.style.transform = `translateX(-${currentIndex * 100}%)`;
+                if (indicator) {
+                    indicator.innerText = (currentIndex + 1) + ' / ' + totalSlides;
+                }
+            }
+
+            function nextSlide() {
+                if (currentIndex < totalSlides - 1) {
+                    currentIndex++;
+                } else {
+                    currentIndex = 0;
+                }
+                updateSlide();
+            }
+
+            function prevSlide() {
+                if (currentIndex > 0) {
+                    currentIndex--;
+                } else {
+                    currentIndex = totalSlides - 1;
+                }
+                updateSlide();
+            }
+
+            if (nextBtn) nextBtn.addEventListener('click', nextSlide);
+            if (prevBtn) prevBtn.addEventListener('click', prevSlide);
+
+            // touch-свайпы
+            let touchStartX = 0;
+            slidesWrapper.addEventListener('touchstart', (e) => {
+                touchStartX = e.changedTouches[0].screenX;
+            }, { passive: true });
+
+            slidesWrapper.addEventListener('touchend', (e) => {
+                const touchEndX = e.changedTouches[0].screenX;
+                const threshold = 50;
+                if (touchEndX < touchStartX - threshold) {
+                    nextSlide();
+                } else if (touchEndX > touchStartX + threshold) {
+                    prevSlide();
+                }
+            }, { passive: true });
+
+            // клавиши ← →
+            window.addEventListener('keydown', (e) => {
+                if (e.key === 'ArrowLeft') {
+                    e.preventDefault();
+                    prevSlide();
+                } else if (e.key === 'ArrowRight') {
+                    e.preventDefault();
+                    nextSlide();
+                }
+            });
+
+            updateSlide();
+
+            // Вставка QR-кодов
+            const qr1 = document.getElementById('qr1');
+            const qr2 = document.getElementById('qr2');
+            
+            if (qr1) {
+                qr1.classList.add('has-qr');
+                qr1.innerHTML = '<img src="qr1.jpg" class="qr-image" alt="QR код">';
+            }
+            
+            if (qr2) {
+                qr2.classList.add('has-qr');
+                qr2.innerHTML = '<img src="qr2.jpg" class="qr-image" alt="QR код">';
+            }
+        })();
+    </script>
+</body>
+</html>
